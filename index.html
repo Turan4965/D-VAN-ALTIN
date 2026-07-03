@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Divan Altın</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#0b0b0b;color:white}
+header{background:linear-gradient(90deg,#b8860b,#ffd700,#b8860b);color:#111;text-align:center;padding:25px;font-size:36px;font-weight:bold}
+.container{padding:25px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.card{background:#1a1a1a;border:2px solid #d4af37;border-radius:18px;padding:20px;text-align:center}
+.card h2{color:#ffd700;font-size:28px}
+.fiyat{font-size:24px;margin:12px}
+.alis{color:#00ff88}
+.satis{color:#ff4d4d}
+.yukari{animation:yesilParla 1s}
+.asagi{animation:kirmiziParla 1s}
+@keyframes yesilParla{0%{box-shadow:0 0 35px #00ff88}100%{box-shadow:none}}
+@keyframes kirmiziParla{0%{box-shadow:0 0 35px #ff4d4d}100%{box-shadow:none}}
+footer{text-align:center;color:#aaa;font-size:18px;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>💎 DİVAN ALTIN</header>
+<div class="container" id="liste"></div>
+<footer id="zaman">Yükleniyor...</footer>
+
+<script>
+const API_URL = "https://finans.truncgil.com/today.json";
+let oncekiFiyatlar = {};
+
+function temizle(deger){
+    return String(deger || "0").replace(/\./g,"").replace(",",".").trim();
+}
+
+function para(sayi){
+    return Number(sayi || 0).toLocaleString("tr-TR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function al(veri, kod){
+    let x = veri[kod];
+    if(!x) return {alis:0, satis:0};
+    return {
+        alis:Number(temizle(x["Alış"])),
+        satis:Number(temizle(x["Satış"]))
+    };
+}
+
+async function fiyatlariGetir(){
+    try{
+        let cevap = await fetch(API_URL);
+        let veri = await cevap.json();
+
+        let urunler = [
+            {ad:"GRAM ALTIN", ...al(veri,"gram-altin")},
+            {ad:"22 AYAR BİLEZİK", ...al(veri,"22-ayar-bilezik")},
+            {ad:"ÇEYREK ALTIN", ...al(veri,"ceyrek-altin")},
+            {ad:"YARIM ALTIN", ...al(veri,"yarim-altin")},
+            {ad:"TAM ALTIN", ...al(veri,"tam-altin")},
+            {ad:"CUMHURİYET", ...al(veri,"cumhuriyet-altini")},
+            {ad:"USD", ...al(veri,"USD")},
+            {ad:"EURO", ...al(veri,"EUR")}
+        ];
+
+        let liste = document.getElementById("liste");
+        liste.innerHTML = "";
+
+        urunler.forEach(function(u){
+            let yon = "";
+            let ok = "";
+
+            if(oncekiFiyatlar[u.ad] !== undefined){
+                if(u.satis > oncekiFiyatlar[u.ad]){
+                    yon = "yukari";
+                    ok = " ▲";
+                }else if(u.satis < oncekiFiyatlar[u.ad]){
+                    yon = "asagi";
+                    ok = " ▼";
+                }
+            }
+
+            oncekiFiyatlar[u.ad] = u.satis;
+
+            liste.innerHTML += `
+                <div class="card ${yon}">
+                    <h2>${u.ad}${ok}</h2>
+                    <div class="fiyat alis">ALIŞ: ${para(u.alis)} ₺</div>
+                    <div class="fiyat satis">SATIŞ: ${para(u.satis)} ₺</div>
+                </div>
+            `;
+        });
+
+        document.getElementById("zaman").innerHTML =
+            "🟢 Canlı Güncelleme: " + new Date().toLocaleTimeString("tr-TR");
+
+    }catch(e){
+        document.getElementById("zaman").innerHTML = "🔴 Veri alınamadı";
+    }
+}
+
+fiyatlariGetir();
+setInterval(fiyatlariGetir, 5000);
+</script>
+
+</body>
+</html>
